@@ -216,8 +216,22 @@ function startStory(){
  replayBtn.style.display="block";
 }
 
-startBtn.onclick=startStory;
-replayBtn.onclick=startStory;
+startBtn.onclick=()=>{
+ window.speechSynthesis.getVoices();
+
+ const test = new SpeechSynthesisUtterance(
+  "Hello! Welcome to Blockworld!"
+ );
+
+ test.lang="en-US";
+ test.volume=1;
+ test.rate=0.9;
+
+ window.speechSynthesis.cancel();
+ window.speechSynthesis.speak(test);
+
+ startStory();
+};replayBtn.onclick=startStory;
 
 // CAMERA
 camera.position.set(0,7,44);
