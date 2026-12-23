@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roblox City Life</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;background:#10182c;
+ font-family:Arial,sans-serif;
+}
+canvas{display:block}
+#ui{
+ position:absolute;top:15px;width:100%;
+ text-align:center;color:white;
+ pointer-events:none;text-shadow:0 3px 8px black;
+}
+#ui h1{font-size:25px;margin:5px}
+#subtitle{
+ position:absolute;bottom:13%;width:90%;left:5%;
+ text-align:center;color:white;font-size:19px;
+ font-weight:bold;text-shadow:0 3px 8px black;
+}
+#start{
+ position:absolute;top:50%;left:50%;
+ transform:translate(-50%,-50%);
+ background:#ffe04b;color:black;border:0;
+ border-radius:15px;padding:17px 35px;
+ font-size:18px;font-weight:bold;z-index:5;
+}
+#replay{
+ position:absolute;right:15px;top:15px;
+ padding:10px;border:0;border-radius:10px;
+ background:#ffe04b;font-weight:bold;display:none;
+}
+#time{
+ position:absolute;bottom:5%;left:5%;
+ width:90%;height:5px;background:#ffffff55;
+ border-radius:10px;overflow:hidden;
+}
+#progress{height:100%;width:0;background:#ffe04b}
+</style>
+</head>
+<body>
+
+<div id="ui">
+ <h1>ROBLOX CITY LIFE</h1>
+ <small>EPISODE 01 — THE NEW NOOB</small>
+</div>
+
+<div id="subtitle">WELCOME TO THE CITY</div>
+<button id="start">▶ START STORY</button>
+<button id="replay">↻ REPLAY</button>
+<div id="time"><div id="progress"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x83b8e8);
+scene.fog=new THREE.Fog(0x83b8e8,35,110);
+
+const camera=new THREE.PerspectiveCamera(
+ 65,innerWidth/innerHeight,0.1,300
+);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x53617b,2));
+
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-15,30,15);
+sun.castShadow=true;
+scene.add(sun);
+
+function box(x,y,z,w,h,d,color){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshStandardMaterial({color})
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+ return mesh;
+}
+
+// GROUND
+box(0,-.5,0,100,1,130,0x777777);
+
+// ROAD
+box(0,.02,0,12,.1,130,0x30343a);
+
+// ROAD LINES
+for(let z=-60;z<65;z+=9){
+ box(0,.09,z,0.25,.03,4,0xffffff);
+}
+
+// SIDEWALKS
+box(-8,.1,0,3,.3,130,0xb4b4b4);
+box(8,.1,0,3,.3,130,0xb4b4b4);
+
+// BUILDINGS
+const buildingColors=[
+ 0xe8b98a,0xd7d7e8,0x8bafc9,
+ 0xd9a5a5,0xe3d6a8,0x9bbba5
+];
+
+for(let i=0;i<22;i++){
+ let side=i%2===0?-1:1;
+ let z=-55+i*5;
+ let h=8+Math.random()*12;
+ let color=buildingColors[i%buildingColors.length];
+ box(side*13,h/2,z,8,h,7,color);
+
+ // WINDOWS
+ for(let y=2;y<h-1;y+=3){
+  for(let x=-2;x<=2;x+=2){
+   box(side*13+x,y,z+3.56,.9,1.3,.1,0x8bd4f2);
+  }
+ }
+}
+
+// TREES
+function tree(x,z){
+ let trunk=box(x,1.2,z,.7,2.4,.7,0x80502e);
+ let leaves=new THREE.Mesh(
+  new THREE.SphereGeometry(1.7,8,8),
+  new THREE.MeshStandardMaterial({color:0x248c49})
+ );
+ leaves.position.set(x,3.5,z);
+ leaves.castShadow=true;
+ scene.add(leaves);
+}
+for(let z=-55;z<60;z+=8){
+ tree(-8,z);
+ tree(8,z);
+}
+
+// ROBLOX CHARACTER
+const player=new THREE.Group();
+scene.add(player);
+
+function bodyPart(w,h,d,color,x,y,z){
+ let m=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshStandardMaterial({color})
+ );
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ player.add(m);
+ return m;
+}
+
+const torso=bodyPart(1.5,1.5,.7,0x22bb66,0,2.2,0);
+const head=bodyPart(1.15,1.1,1.1,0xffc38b,0,3.5,0);
+const leftArm=bodyPart(.45,1.4,.5,0xffc38b,-1,2.2,0);
+const rightArm=bodyPart(.45,1.4,.5,0xffc38b,1,2.2,0);
+const leftLeg=bodyPart(.55,1.3,.6,0x294a9b,-.4,.65,0);
+const rightLeg=bodyPart(.55,1.3,.6,0x294a9b,.4,.65,0);
+
+// FACE
+bodyPart(.15,.12,.04,0x222222,-.25,3.6,.56);
+bodyPart(.15,.12,.04,0x222222,.25,3.6,.56);
+bodyPart(.35,.06,.04,0x9b443b,0,3.25,.57);
+
+// PLAYER START
+player.position.set(0,0,35);
+
+// ANIMATION
+let playing=false;
+let startTime=0;
+let lastPhase=-1;
+
+const subtitle=document.getElementById("subtitle");
+const progress=document.getElementById("progress");
+const startBtn=document.getElementById("start");
+const replayBtn=document.getElementById("replay");
+
+const story=[
+ [0,"Welcome to the city. Today is my first day here.","Hey! Welcome to Blockworld!"],
+ [5,"I hope I can make some new friends.","Wait... is that the new noob?"],
+ [10,"Why are they laughing at me? I just want to explore.","Haha! Look at his outfit!"],
+ [15,"Maybe I am not the strongest player... yet.","Ignore them. Keep walking."],
+ [20,"One day, I will become a legend.","You really think so?"],
+ [25,"Just wait. My story is only beginning!","THIS IS JUST THE BEGINNING!"]
+];
+
+function speak(text){
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ const msg=new SpeechSynthesisUtterance(text);
+ msg.lang="en-US";
+ msg.rate=.92;
+ msg.pitch=.85;
+ speechSynthesis.speak(msg);
+}
+
+function startStory(){
+ if(!("speechSynthesis" in window)){
+  alert("Please open this game in Safari or Chrome.");
+  return;
+ }
+ speechSynthesis.cancel();
+ playing=true;
+ startTime=performance.now();
+ lastPhase=-1;
+ player.position.z=35;
+ startBtn.style.display="none";
+ replayBtn.style.display="block";
+}
+
+startBtn.onclick=startStory;
+replayBtn.onclick=startStory;
+
+// CAMERA
+camera.position.set(0,7,44);
+camera.lookAt(0,2,35);
+
+function animate(now){
+ requestAnimationFrame(animate);
+
+ let t=playing?(now-startTime)/1000:0;
+
+ if(playing){
+  if(t>=30){
+   playing=false;
+   subtitle.innerText="THE STORY CONTINUES...";
+   replayBtn.innerText="↻ PLAY AGAIN";
+  }else{
+   // WALK FORWARD
+   player.position.z=35-t*1.8;
+
+   // WALKING ANIMATION
+   leftArm.rotation.x=Math.sin(t*8)*.6;
+   rightArm.rotation.x=-Math.sin(t*8)*.6;
+   leftLeg.rotation.x=-Math.sin(t*8)*.5;
+   rightLeg.rotation.x=Math.sin(t*8)*.5;
+
+   // CAMERA FOLLOW
+   camera.position.z=player.position.z+9;
+   camera.position.x=player.position.x+2;
+   camera.position.y=7;
+   camera.lookAt(player.position.x,2.1,player.position.z-3);
+
+   // STORY DIALOGUE
+   let phase=story.findLastIndex(s=>t>=s[0]);
+   if(phase!==lastPhase){
+    lastPhase=phase;
+    subtitle.innerText=story[phase][2];
+    speak(story[phase][1]);
+   }
+
+   progress.style.width=(t/30*100)+"%";
+  }
+ }
+
+ renderer.render(scene,camera);
+}
+
+requestAnimationFrame(animate);
+
+window.addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
